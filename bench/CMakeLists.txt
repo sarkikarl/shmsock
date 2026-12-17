@@ -1,0 +1,3 @@
+add_executable(shmsock_bench shmsock_bench.cpp)
+target_link_libraries(shmsock_bench PRIVATE shmsock::shmsock shmsock_build_flags)
+set_target_properties(shmsock_bench PROPERTIES CXX_EXTENSIONS OFF)

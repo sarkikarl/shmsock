@@ -1,0 +1,111 @@
+[build-system]
+requires = ["scikit-build-core>=0.11", "nanobind>=2.4"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "shmsock"
+dynamic = ["version"]
+description = "Shared-memory sockets for Linux: pair, pub/sub, server/client and queue channels between C++ and Python processes"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "sarkikarl" }]
+requires-python = ">=3.10"
+dependencies = []
+keywords = ["ipc", "shared-memory", "zero-copy", "pubsub", "message-queue", "socket", "linux"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: C++",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: System :: Networking",
+  "Topic :: Software Development :: Libraries",
+  "Typing :: Typed",
+]
+
+[project.optional-dependencies]
+numpy = ["numpy>=1.22"]
+test = ["pytest>=8", "pytest-asyncio>=0.24", "numpy>=1.22"]
+dev = ["shmsock[test]", "ruff>=0.8", "mypy>=1.13", "typing_extensions>=4.6"]
+
+[project.urls]
+Homepage = "https://github.com/sarkikarl/shmsock"
+Source = "https://github.com/sarkikarl/shmsock"
+Issues = "https://github.com/sarkikarl/shmsock/issues"
+Changelog = "https://github.com/sarkikarl/shmsock/blob/main/CHANGELOG.md"
+
+# --- build ------------------------------------------------------------------------------------
+
+[tool.scikit-build]
+minimum-version = "build-system.requires"
+cmake.version = ">=3.21"
+cmake.build-type = "Release"
+build-dir = "build/py/{wheel_tag}"
+wheel.packages = ["python/shmsock"]
+sdist.exclude = [".venv", "build", "out", ".github"]
+
+[tool.scikit-build.metadata.version]
+provider = "scikit_build_core.metadata.regex"
+input = "CMakeLists.txt"
+regex = 'project\(shmsock\s+VERSION\s+(?P<value>[0-9]+\.[0-9]+\.[0-9]+)'
+
+[tool.scikit-build.cmake.define]
+SHMSOCK_BUILD_PYTHON = "ON"
+SHMSOCK_BUILD_TOOLS = "ON"
+SHMSOCK_BUILD_TESTS = "OFF"
+SHMSOCK_BUILD_EXAMPLES = "OFF"
+SHMSOCK_BUILD_BENCHMARKS = "OFF"
+SHMSOCK_INSTALL = "OFF"
+
+# --- tests and linters ------------------------------------------------------------------------
+
+[tool.pytest.ini_options]
+testpaths = ["tests/python"]
+asyncio_mode = "strict"
+asyncio_default_fixture_loop_scope = "function"
+addopts = ["-ra", "--strict-markers"]
+filterwarnings = ["error"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["python", "tests/python", "examples/python", "bench"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "RUF", "PT", "PL", "S", "C4", "PIE", "RET"]
+ignore = [
+  "PLR0913",  # setup() mirrors the C++ Options: many keyword arguments by design
+  "PLR2004",  # magic numbers are fine in tests and examples
+  "PLR0911",  # _make_decoder is a flat dispatch
+  "PLR0912",
+  "S101",     # assert is how pytest works
+  "S603",     # tests run the CLI on purpose
+  "N818",     # exception names mirror the C++ API (PeerLost, Closed, ...)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/python/**" = ["PLC0415", "S311"]
+"examples/python/**" = ["T201", "S311"]
+"bench/**" = ["T201", "S311"]
+
+[tool.ruff.format]
+docstring-code-format = true
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+files = ["python/shmsock", "tests/python", "examples/python", "bench/python_bench.py"]
+mypy_path = "python"
+warn_unreachable = true
+
+[[tool.mypy.overrides]]
+module = ["tests.*", "examples.*"]
+disallow_untyped_decorators = false
+warn_unreachable = false  # `assert sock.listening` narrows a property that later changes

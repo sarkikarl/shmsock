@@ -1,0 +1,77 @@
+# Static analysis: `run-clang-tidy -p build` (needs compile_commands.json, on by default).
+Checks: >
+  -*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-narrowing-conversions,
+  cert-*,
+  -cert-err58-cpp,
+  clang-analyzer-*,
+  concurrency-*,
+  -concurrency-mt-unsafe,
+  cppcoreguidelines-*,
+  -cppcoreguidelines-avoid-magic-numbers,
+  -cppcoreguidelines-pro-type-reinterpret-cast,
+  -cppcoreguidelines-pro-bounds-pointer-arithmetic,
+  -cppcoreguidelines-pro-type-union-access,
+  -cppcoreguidelines-pro-type-vararg,
+  -cppcoreguidelines-avoid-c-arrays,
+  -cppcoreguidelines-avoid-non-const-global-variables,
+  -cppcoreguidelines-non-private-member-variables-in-classes,
+  -cppcoreguidelines-owning-memory,
+  -cppcoreguidelines-pro-bounds-constant-array-index,
+  misc-*,
+  -misc-non-private-member-variables-in-classes,
+  -misc-no-recursion,
+  -misc-include-cleaner,
+  modernize-*,
+  -modernize-use-trailing-return-type,
+  -modernize-avoid-c-arrays,
+  performance-*,
+  portability-*,
+  readability-*,
+  -readability-identifier-length,
+  -readability-magic-numbers,
+  -readability-function-cognitive-complexity,
+  -readability-implicit-bool-conversion,
+  -readability-braces-around-statements,
+  -readability-uppercase-literal-suffix,
+  -readability-math-missing-parentheses,
+  -readability-redundant-member-init,
+  -readability-trailing-comma,
+  -portability-avoid-pragma-once,
+  -misc-const-correctness,
+  -performance-enum-size,
+  -modernize-use-designated-initializers,
+  -modernize-use-ranges,
+  -modernize-return-braced-init-list,
+  -modernize-use-scoped-lock,
+  -cppcoreguidelines-macro-usage,
+  -cppcoreguidelines-macro-to-enum,
+  -modernize-macro-to-enum,
+  -cppcoreguidelines-special-member-functions,
+  -cppcoreguidelines-avoid-do-while,
+  -cppcoreguidelines-pro-bounds-avoid-unchecked-container-access,
+  -cert-err33-c,
+  -clang-analyzer-optin.performance.Padding
+# Shared memory, futexes and mmap need casts and raw memory, and the shared structs are padded
+# to cache lines on purpose: the checks above that forbid those are off. Style-only checks are
+# off too. What is left is worth reading (a clean run on 0.1.0 found no bugs).
+# Known, intended reports: empty catch blocks in noexcept cleanup paths (each says why), and
+# pthread_mutex_t references (the mutexes live in shared memory and are never copied).
+WarningsAsErrors: ''
+HeaderFilterRegex: '(include/shmsock|src)/.*'
+FormatStyle: file
+CheckOptions:
+  - key: readability-identifier-naming.ClassCase
+    value: CamelCase
+  - key: readability-identifier-naming.FunctionCase
+    value: lower_case
+  - key: readability-identifier-naming.VariableCase
+    value: lower_case
+  - key: readability-identifier-naming.PrivateMemberSuffix
+    value: _
+  - key: readability-identifier-naming.ClassIgnoredRegexp
+    value: '^is_.*'  # type traits follow the standard library's naming
+  - key: readability-identifier-naming.GlobalConstantPrefix
+    value: k

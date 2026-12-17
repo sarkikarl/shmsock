@@ -1,0 +1,93 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": { "major": 3, "minor": 21, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "SHMSOCK_BUILD_TESTS": "ON",
+        "SHMSOCK_BUILD_EXAMPLES": "ON",
+        "SHMSOCK_BUILD_BENCHMARKS": "ON",
+        "SHMSOCK_BUILD_TOOLS": "ON"
+      }
+    },
+    {
+      "name": "vcpkg",
+      "hidden": true,
+      "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+      "cacheVariables": { "VCPKG_MANIFEST_FEATURES": "tests" }
+    },
+    {
+      "name": "debug",
+      "displayName": "Debug (GoogleTest from vcpkg)",
+      "inherits": ["base", "vcpkg"],
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "release",
+      "displayName": "Release (GoogleTest from vcpkg)",
+      "inherits": ["base", "vcpkg"],
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
+      "name": "asan",
+      "displayName": "Debug + AddressSanitizer + UBSan (GoogleTest from vcpkg)",
+      "inherits": ["base", "vcpkg"],
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug", "SHMSOCK_SANITIZE": "address;undefined" }
+    },
+    {
+      "name": "tsan",
+      "displayName": "RelWithDebInfo + ThreadSanitizer (GoogleTest from vcpkg)",
+      "inherits": ["base", "vcpkg"],
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "RelWithDebInfo", "SHMSOCK_SANITIZE": "thread" }
+    },
+    {
+      "name": "system",
+      "displayName": "Debug (system GoogleTest, e.g. apt install libgtest-dev)",
+      "inherits": ["base"],
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "system-asan",
+      "displayName": "Debug + ASan + UBSan (system GoogleTest)",
+      "inherits": ["base"],
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug", "SHMSOCK_SANITIZE": "address;undefined" }
+    },
+    {
+      "name": "system-tsan",
+      "displayName": "RelWithDebInfo + ThreadSanitizer (system GoogleTest)",
+      "inherits": ["base"],
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "RelWithDebInfo", "SHMSOCK_SANITIZE": "thread" }
+    },
+    {
+      "name": "system-release",
+      "displayName": "Release (system GoogleTest)",
+      "inherits": ["base"],
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    }
+  ],
+  "buildPresets": [
+    { "name": "debug", "configurePreset": "debug" },
+    { "name": "release", "configurePreset": "release" },
+    { "name": "asan", "configurePreset": "asan" },
+    { "name": "tsan", "configurePreset": "tsan" },
+    { "name": "system", "configurePreset": "system" },
+    { "name": "system-asan", "configurePreset": "system-asan" },
+    { "name": "system-tsan", "configurePreset": "system-tsan" },
+    { "name": "system-release", "configurePreset": "system-release" }
+  ],
+  "testPresets": [
+    { "name": "debug", "configurePreset": "debug", "output": { "outputOnFailure": true }, "execution": { "jobs": 4 } },
+    { "name": "release", "configurePreset": "release", "output": { "outputOnFailure": true }, "execution": { "jobs": 4 } },
+    { "name": "asan", "configurePreset": "asan", "output": { "outputOnFailure": true }, "execution": { "jobs": 4 } },
+    { "name": "tsan", "configurePreset": "tsan", "output": { "outputOnFailure": true }, "execution": { "jobs": 4 } },
+    { "name": "system", "configurePreset": "system", "output": { "outputOnFailure": true }, "execution": { "jobs": 4 } },
+    { "name": "system-asan", "configurePreset": "system-asan", "output": { "outputOnFailure": true }, "execution": { "jobs": 4 } },
+    { "name": "system-tsan", "configurePreset": "system-tsan", "output": { "outputOnFailure": true }, "execution": { "jobs": 4 } },
+    { "name": "system-release", "configurePreset": "system-release", "output": { "outputOnFailure": true }, "execution": { "jobs": 4 } }
+  ]
+}

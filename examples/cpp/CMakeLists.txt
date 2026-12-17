@@ -1,0 +1,5 @@
+foreach(example pair_chat pubsub_telemetry server_echo queue_workers zero_copy_frames)
+  add_executable(${example} ${example}.cpp)
+  target_link_libraries(${example} PRIVATE shmsock::shmsock shmsock_build_flags)
+  set_target_properties(${example} PROPERTIES CXX_EXTENSIONS OFF)
+endforeach()

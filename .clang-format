@@ -1,0 +1,20 @@
+# C++ formatting: Google style with 100 columns. Run `clang-format -i` or the CI check.
+BasedOnStyle: Google
+ColumnLimit: 100
+DerivePointerAlignment: false
+PointerAlignment: Left
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortLoopsOnASingleLine: false
+AllowShortFunctionsOnASingleLine: Inline
+IncludeBlocks: Regroup
+IncludeCategories:
+  - Regex: '^<(gtest|gmock|nanobind)/'
+    Priority: 3
+  - Regex: '^<[a-z_/]+\.h>$'  # C and POSIX headers (sys/mman.h, linux/futex.h, ...)
+    Priority: 1
+  - Regex: '^<[a-z_]+>$'      # C++ standard library
+    Priority: 2
+  - Regex: '^<'
+    Priority: 3
+  - Regex: '.*'
+    Priority: 4

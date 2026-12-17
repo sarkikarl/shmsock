@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cpp:
+    name: C++ ${{ matrix.compiler }} ${{ matrix.preset }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { compiler: gcc, cxx: g++, preset: system }
+          - { compiler: clang, cxx: clang++, preset: system }
+          - { compiler: gcc, cxx: g++, preset: system-release }
+          - { compiler: gcc, cxx: g++, preset: system-asan }
+          - { compiler: clang, cxx: clang++, preset: system-tsan }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools and GoogleTest
+        run: sudo apt-get update && sudo apt-get install -y ninja-build libgtest-dev
+      - name: Allow ThreadSanitizer's memory layout
+        if: matrix.preset == 'system-tsan'
+        run: sudo sysctl vm.mmap_rnd_bits=28
+      - name: Configure
+        run: cmake --preset ${{ matrix.preset }} -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} -DSHMSOCK_WERROR=ON
+      - name: Build
+        run: cmake --build --preset ${{ matrix.preset }}
+      - name: Test
+        run: ctest --preset ${{ matrix.preset }}
+      - name: Benchmark (quick)
+        if: matrix.preset == 'system-release'
+        run: ./build/system-release/bench/shmsock_bench --quick
+
+  python:
+    name: Python ${{ matrix.python }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Build and install
+        run: python -m pip install -v ".[test]"
+      - name: Test
+        run: python -m pytest -v
+
+  lint:
+    name: Format, lint, types
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install tools
+        run: python -m pip install ruff mypy typing_extensions numpy pytest pytest-asyncio clang-format==23.1.8
+      - name: clang-format
+        run: |
+          git ls-files '*.cpp' '*.hpp' | xargs clang-format --dry-run --Werror
+      - name: ruff
+        run: |
+          ruff format --check .
+          ruff check .
+      - name: mypy
+        run: mypy

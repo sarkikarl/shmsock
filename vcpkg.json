@@ -1,0 +1,18 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "shmsock",
+  "version": "0.1.0",
+  "description": "Shared-memory sockets for Linux: pair, pub/sub, server/client and queue channels",
+  "homepage": "https://github.com/sarkikarl/shmsock",
+  "license": "MIT",
+  "supports": "linux",
+  "features": {
+    "tests": {
+      "description": "Build the C++ test suite",
+      "dependencies": [
+        "gtest"
+      ]
+    }
+  },
+  "builtin-baseline": "a7ec8170916d8c01ce1efc151de2b36aec45702b"
+}
