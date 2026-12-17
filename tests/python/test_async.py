@@ -92,3 +92,16 @@ async def test_server_and_clients_in_one_event_loop(channel: str) -> None:
     replies = await asyncio.gather(*(ask(c, b"%d" % i) for i, c in enumerate(clients)))
     await serving
     assert replies == [b"%d%d" % (i, i) for i in range(len(clients))]
+
+
+@pytest.mark.asyncio
+async def test_shutdown_while_async_reads_wait_raises_closed(channel: str) -> None:
+    # Regression: shutdown() used to cancel waits still queued on the socket's worker pool,
+    # so those readers got CancelledError instead of Closed (seen on a slow CI runner). More
+    # waiters than pool threads guarantees some waits are queued when shutdown() runs.
+    sock = shmsock.setup(channel, "pair")
+    tasks = [asyncio.create_task(sock.read_async()) for _ in range(8)]
+    await asyncio.sleep(0.01)  # every read has submitted its first wait
+    sock.shutdown()
+    results = await asyncio.wait_for(asyncio.gather(*tasks, return_exceptions=True), timeout=5)
+    assert all(isinstance(r, shmsock.Closed) for r in results), results

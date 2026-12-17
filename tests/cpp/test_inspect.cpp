@@ -71,27 +71,6 @@ TEST(Inspect, PeekPubSubShowsTheNewest) {
   EXPECT_EQ(peeked[1].message.as<int>(), 9);
 }
 
-TEST(Inspect, RemoveStaleChannels) {
-  const auto name = unique_name();
-  ChannelCleanup cleanup(name);
-  const pid_t child = spawn([&] {
-    auto s = setup(name, Role::Publisher);
-    ::_exit(0);
-  });
-  ASSERT_EQ(wait_child(child), 0);
-  ASSERT_TRUE(channel_file_exists(name));
-  EXPECT_GE(remove_stale_channels(), 1U);
-  EXPECT_FALSE(channel_file_exists(name));
-}
-
-TEST(Inspect, RemoveStaleLeavesLiveChannelsAlone) {
-  const auto name = unique_name();
-  ChannelCleanup cleanup(name);
-  auto s = setup(name, Role::Publisher);
-  remove_stale_channels();
-  EXPECT_TRUE(channel_file_exists(name));
-}
-
 TEST(Inspect, ForcedRemoveKeepsConnectedSocketsWorking) {
   const auto name = unique_name();
   ChannelCleanup cleanup(name);

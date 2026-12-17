@@ -577,22 +577,20 @@ class Socket:
         thread, so cancelling never loses a message.
         """
         self._check_not_listening()
-        loop = asyncio.get_running_loop()
         while True:
             result = self._read(kind, 0.0)
             if result is not None:
                 return result
-            await loop.run_in_executor(self._waiter(), self._core.poll, _ASYNC_SLICE)
+            await self._wait(self._core.poll, _ASYNC_SLICE)
 
     async def read_array_async(self, dtype: Any) -> Any:
         """``await`` the next message as an array (see read_array())."""
         self._check_not_listening()
-        loop = asyncio.get_running_loop()
         while True:
             result = self.read_array(dtype, timeout=0.0)
             if result is not None:
                 return result
-            await loop.run_in_executor(self._waiter(), self._core.poll, _ASYNC_SLICE)
+            await self._wait(self._core.poll, _ASYNC_SLICE)
 
     async def send_async(self, data: Sendable, *, tag: int = 0) -> None:
         """``await`` until the message is sent (only ever waits with OnFull.BLOCK).
@@ -608,14 +606,11 @@ class Socket:
         await self._send_async(data, tag, _peer(client))
 
     async def _send_async(self, data: Sendable, tag: int, to: PeerId | None) -> None:
-        loop = asyncio.get_running_loop()
         nbytes: int | None = None
         while not self._core.send(data, tag, 0.0, to):
             if nbytes is None:
                 nbytes = _nbytes(data)
-            await loop.run_in_executor(
-                self._waiter(), self._core.poll_send, nbytes, _ASYNC_SLICE, to
-            )
+            await self._wait(self._core.poll_send, nbytes, _ASYNC_SLICE, to)
 
     def __aiter__(self) -> AsyncIterator[Message]:
         """``async for message in sock``: messages until the socket is shut down."""
@@ -628,13 +623,30 @@ class Socket:
         except Closed:
             return
 
+    async def _wait(self, wait: Callable[..., bool], *args: Any) -> None:
+        """Run one bounded wait (poll / poll_send) on this socket's worker threads, so the
+        event loop keeps running. Raises Closed once the socket is shut down."""
+        loop = asyncio.get_running_loop()
+        try:
+            await loop.run_in_executor(self._waiter(), wait, *args)
+        except RuntimeError:
+            # shutdown() on another thread stopped the pool between _waiter() and submit.
+            if self._core.is_open:
+                raise
+            raise self._closed_error() from None
+
     def _waiter(self) -> ThreadPoolExecutor:
         with self._lock:
             if self._executor is None:
+                if not self._core.is_open:
+                    raise self._closed_error()
                 self._executor = ThreadPoolExecutor(
                     max_workers=4, thread_name_prefix=f"shmsock-{self._core.name}"
                 )
             return self._executor
+
+    def _closed_error(self) -> Closed:
+        return Closed(f"shmsock: the socket on '{self._core.name}' was shut down")
 
     # --- callback listener ----------------------------------------------------------------
 
@@ -656,7 +668,7 @@ class Socket:
         if not callable(callback):
             raise UsageError("shmsock: on_message() needs a callable")
         if not self._core.is_open:
-            raise Closed(f"shmsock: the socket on '{self._core.name}' was shut down")
+            raise self._closed_error()
         with self._lock:
             if self._listener is not None and self._listener.thread.is_alive():
                 raise UsageError(
@@ -697,7 +709,9 @@ class Socket:
         with self._lock:
             executor, self._executor = self._executor, None
         if executor is not None:
-            executor.shutdown(wait=False, cancel_futures=True)
+            # Queued waits still run: they find the socket closed and raise Closed in their
+            # coroutines. Cancelling them would surface as CancelledError instead.
+            executor.shutdown(wait=False)
         _open_sockets.discard(self)
 
     close = shutdown

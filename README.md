@@ -45,7 +45,7 @@ rings
 - **Crash-safe**: robust locks, crashed peers detected within ~100 ms (`PeerLost`), channels left behind by dead processes rebuilt automatically. The last process to leave removes the channel.
 - **Blocking, timeouts, non-blocking `try_*`, `poll`, a callback listener thread** and **asyncio** (`await sock.read_async()`, `async for message in sock`).
 - **`shmsock` command-line tool** to list, inspect, peek into, listen to and send to channels.
-- Tested with 96 C++ tests (also under ASan, UBSan and TSan) and 65 Python tests, including cross-process, crash and C++↔Python interop tests.
+- Tested with 95 C++ tests (also under ASan, UBSan and TSan) and 66 Python tests, including cross-process, crash and C++↔Python interop tests.
 
 ## Quick start
 
